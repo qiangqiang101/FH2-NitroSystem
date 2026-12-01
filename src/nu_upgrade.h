@@ -452,6 +452,169 @@ enum { NU_K_VIEW, NU_K_UPDATE, NU_K_LIST, NU_K_OTHER };
 static int (*nu_car_excluded)(long ordinal);
 static volatile LONG nu_excluded_logged;
 
+/* ---- a locked tune (one downloaded from Community Garage): Custom upgrade shows only mods' parts ----
+   With a locked setup, the game's Custom upgrade button asks "remove the setup?" (0xED07B0, which tests the setup's
+   locked bit with 0x2E7780) and won't open the shop without removing it. For that button only, the test is answered
+   "not locked", and while that car is in the shop the upgrade types the shop lists (its menu queries that read
+   View_UpgradeTypes by area, see nu_ui_query_hook) are cut to the parts mods add (part enums 47 and up: this mod's NOS Kit is 47,
+   Underglow's kit 48), so the game's own parts, which a tune depends on, stay locked. The game builds its upgrade
+   views when the car is loaded, long before the shop opens, so the shop's queries are filtered, not the views.
+   It ends when another car is chosen, when another garage button tests the lock (Tuning, Auto upgrade) and when the
+   free-roam HUD is back. Tuning and Auto upgrade keep the game's prompt, and the shop's own Tune car shortcut shows
+   it too (nu_shop_tune_hook). */
+#define NU_RVA_CUSTOM_GATE_CALL 0x00EC0883u   /* Custom upgrade button: its call of the prompt 0xED07B0 */
+#define NU_RVA_LOCK_TEST_CALL   0x00ED07EDu   /* in the prompt: its call of the setup's locked-bit test 0x2E7780 */
+#define NU_MOD_PART_ENUM_MIN    47
+typedef unsigned char (*NuGateFn)(void *page, void *car, void *r8, void *on_remove, void *on_go);
+typedef unsigned (*NuLockTestFn)(void *setup);
+static NuGateFn nu_real_gate;
+static NuLockTestFn nu_real_lock_test;
+static __declspec(thread) int nu_in_custom_gate;
+static volatile LONG nu_locked_garage;        /* garage id of the car whose locked tune got in; -1 = id unknown; 0 = none */
+static volatile LONG nu_lock_logs = 8;
+
+static __declspec(thread) int nu_in_shop_prompt;
+
+static unsigned char nu_gate_hook(void *page, void *car, void *r8, void *on_remove, void *on_go) {
+    nu_locked_garage = 0;                      /* set again by nu_lock_test_hook if this car's tune is locked */
+    nu_in_custom_gate = 1;
+    unsigned char r = nu_real_gate ? nu_real_gate(page, car, r8, on_remove, on_go) : 0;
+    nu_in_custom_gate = 0;
+    return r;
+}
+
+static unsigned nu_lock_test_hook(void *setup) {
+    unsigned locked = nu_real_lock_test ? nu_real_lock_test(setup) : 0;
+    if (nu_in_shop_prompt) return locked;      /* our own prompt from the shop's Tune car: the game's answer, and the filter stays */
+    if (!nu_in_custom_gate) {                  /* Tuning, Auto upgrade...: the game's own prompt, and the filter ends */
+        nu_locked_garage = 0;
+        return locked;
+    }
+    if (locked) {
+        nu_locked_garage = nu_active_garage ? (LONG)nu_active_garage : -1;
+        if (InterlockedDecrement(&nu_lock_logs) >= 0) nu_say("locked tune: Custom upgrade opens with only the parts mods add");
+        return 0;
+    }
+    return 0;
+}
+
+/* The current car (0xCED510 then 0x2DCA30, as the Custom upgrade button gets it at 0xEC0855): a reference the caller
+   owns (the prompt 0xED07B0 releases the one it's given). */
+#define NU_RVA_CAR_MGR     0x00CED510u
+#define NU_RVA_CAR_REF     0x002DCA30u
+#define NU_RVA_LOCK_TEST   0x002E7780u   /* the setup's locked bit (bit 4 of +0x2E0) */
+typedef void *(*NuCarMgrFn)(void);
+typedef void *(*NuCarRefFn)(void *mgr, void **out);
+static void *nu_current_car_ref(void *slot[1]) {
+    *slot = NULL;
+    return ((NuCarRefFn)(nu_game + NU_RVA_CAR_REF))(((NuCarMgrFn)(nu_game + NU_RVA_CAR_MGR))(), slot);
+}
+/* Is the current car's tune still locked? (It isn't after the prompt's Yes removed it.) */
+static int nu_tune_still_locked(void) {
+    void *slot[1];
+    void **ref = (void **)nu_current_car_ref(slot);
+    void *car = ref ? *ref : NULL;
+    if (!car) return 0;
+    unsigned locked = ((NuLockTestFn)(nu_game + NU_RVA_LOCK_TEST))(car);
+    void **vt = *(void ***)car;
+    ((void (*)(void *))vt[3])(car);            /* release our reference (vtable +0x18, as the prompt does) */
+    return locked != 0;
+}
+
+static int nu_lock_filter_now(void) {
+    LONG g = nu_locked_garage;
+    if (!g) return 0;
+    if (g != -1 && (unsigned)g != nu_active_garage) { nu_locked_garage = 0; return 0; }   /* another car since */
+    if (nu_api && nu_api->api_version >= 10 && nu_api->ui_status && (nu_api->ui_status(nu_mod) & FH2_UI_ON_SCREEN)) {
+        nu_locked_garage = 0;                  /* back on the road */
+        return 0;
+    }
+    if (!nu_tune_still_locked()) {             /* the tune was removed (the prompt's Yes): the shop is the game's again */
+        nu_locked_garage = 0;
+        if (InterlockedDecrement(&nu_lock_logs) >= 0) nu_say("locked tune: removed; the upgrade shop lists every part again");
+        return 0;
+    }
+    return 1;
+}
+
+/* A query that lists upgrade types by area ("... View_UpgradeTypes AS UpgradeTypes WHERE UpgradeTypes.AreaId = ...",
+   for the area tiles and for the types in an area): only the types of mods' parts. Returns 1 with the new text in b. */
+static int nu_types_filter(const char *in, size_t n, NuBuf *b) {
+    static const char key[] = "UpgradeTypes WHERE UpgradeTypes.AreaId = ";
+    const char *p = in, *end = in + n;
+    int hits = 0;
+    for (;;) {
+        const char *k = nu_find(p, (size_t)(end - p), key);
+        if (!k) break;
+        const char *w = k + 13;                /* just after "UpgradeTypes " : "WHERE " */
+        nu_add(b, p, (size_t)(w - p) + 6);
+        nu_adds(b, "UpgradeTypes.PartEnum >= ");
+        nu_addn(b, NU_MOD_PART_ENUM_MIN);
+        nu_adds(b, " AND ");
+        p = w + 6;
+        hits++;
+    }
+    if (!hits) return 0;
+    nu_add(b, p, (size_t)(end - p));
+    return !b->bad;
+}
+
+/* The menus' own queries don't go through the database hook: a page hands its SQL to a data source (0x140C3F0,
+   which prepares it itself). The upgrade shop's type lists are among them, so the filter is applied there. */
+#define NU_RVA_UI_QUERY 0x0140C3F0u
+typedef void *(*NuUiQueryFn)(void *source, const char *sql, void *db);
+static NuUiQueryFn nu_real_ui_query;
+static void *nu_ui_query_hook(void *source, const char *sql, void *db) {
+    if (nu_locked_garage && sql && nu_lock_filter_now()) {
+        size_t len = nu_cstr_len(sql, 0x40000);
+        if (len && nu_has(sql, len, "View_UpgradeTypes")) {
+            char *buf = nu_alloc(len + 512);
+            if (buf) {
+                NuBuf b;
+                nu_begin(&b, buf, len + 511);
+                if (nu_types_filter(sql, len, &b)) {
+                    buf[b.at] = 0;
+                    if (InterlockedDecrement(&nu_lock_logs) >= 0) nu_say("locked tune: the upgrade shop lists only mods' parts");
+                    void *r = nu_real_ui_query ? nu_real_ui_query(source, buf, db) : NULL;   /* it copies the text */
+                    nu_drop(buf);
+                    return r;
+                }
+                nu_drop(buf);
+            }
+        }
+    }
+    return nu_real_ui_query ? nu_real_ui_query(source, sql, db) : NULL;
+}
+
+/* The shop's X "Tune car" (0xEBECF0, which fires the game's tune_menu event) opens Tune Setup without asking about the
+   lock: the game never lets a locked tune into the shop. While the locked car is in the shop it shows the game's own
+   "SETUP FILE LOCKED, remove the setup?" prompt instead: the prompt function (0xED07B0, called directly, not through
+   the hooked call, so no mod answers "not locked"), over the shop page (the page on screen: over the Upgrades page
+   behind it the game crashed), with the current car (0xCED510 then 0x2DCA30, as the Custom upgrade button gets it at
+   0xEC0855) and nothing to do after it (empty callbacks). No keeps the shop as it is; Yes removes the tune the
+   game's way (its removal only uses the car, not the page), and the filter then ends by itself (nu_lock_filter_now
+   checks the lock each time), so the shop lists every part and X opens Tune Setup as usual. Returns 1: handled. */
+#define NU_RVA_SHOP_TUNE   0x00EBECF0u
+#define NU_RVA_LOCK_PROMPT 0x00ED07B0u
+typedef unsigned char (*NuShopTuneFn)(void *page, void *arg);
+static NuShopTuneFn nu_real_shop_tune;
+static unsigned char nu_shop_tune_hook(void *page, void *arg) {
+    if (page && nu_locked_garage && nu_lock_filter_now()) {
+        void *car_slot[1];
+        void *car = nu_current_car_ref(car_slot);
+        __declspec(align(16)) unsigned char on_remove[64] = {0}, on_go[64] = {0};   /* empty callbacks */
+        nu_in_shop_prompt = 1;
+        unsigned char shown = ((NuGateFn)(nu_game + NU_RVA_LOCK_PROMPT))(page, car, NULL, on_remove, on_go);
+        nu_in_shop_prompt = 0;
+        if (shown) {
+            if (InterlockedDecrement(&nu_lock_logs) >= 0) nu_say("locked tune: Tune car in the shop shows the game's locked setup prompt");
+            return 1;
+        }
+        nu_locked_garage = 0;                  /* the tune isn't locked any more (removed): the shop is the game's again */
+    }
+    return nu_real_shop_tune ? nu_real_shop_tune(page, arg) : 0;
+}
+
 /* Returns the statement to run: `sql` itself, or a rewritten copy. */
 static const char *nu_rewrite(const char *sql, size_t len) {
     if (len < 24) return sql;
@@ -598,6 +761,31 @@ static DWORD WINAPI nu_install_worker(LPVOID unused) {
     if (!h || !nu_api->enable_hooks(nu_mod, h)) { nu_say("could not hook the database query function; the nitrous upgrade is not active"); return 0; }
     nu_hooked = 1;
     nu_say("nitrous upgrade active: Garage > Upgrades > Custom upgrade > Engine > Nitrous Kit");
+
+    /* A locked tune: Custom upgrade with only mods' parts (see nu_gate_hook) */
+    static const unsigned char gate_call[] = { 0xE8, 0x28, 0xFF, 0x00, 0x00 };   /* call 0xED07B0 */
+    static const unsigned char test_call[] = { 0xE8, 0x8E, 0x6F, 0x41, 0xFF };   /* call 0x2E7780 */
+    if (nu_api->hook_call && nu_code_matches(NU_RVA_CUSTOM_GATE_CALL, gate_call, sizeof gate_call) &&
+        nu_code_matches(NU_RVA_LOCK_TEST_CALL, test_call, sizeof test_call)) {
+        FH2Hook *hc = nu_api->hook_call(nu_mod, "Custom upgrade button (locked tune prompt)", nu_game + NU_RVA_CUSTOM_GATE_CALL, (void *)nu_gate_hook, (void **)&nu_real_gate);
+        FH2Hook *ht = nu_api->hook_call(nu_mod, "setup locked test (locked tune prompt)", nu_game + NU_RVA_LOCK_TEST_CALL, (void *)nu_lock_test_hook, (void **)&nu_real_lock_test);
+        static const unsigned char ui_query_head[] = { 0x40, 0x57, 0x48, 0x83, 0xEC, 0x60, 0x48, 0xC7, 0x44, 0x24, 0x20, 0xFE, 0xFF, 0xFF, 0xFF };
+        FH2Hook *hq = nu_code_matches(NU_RVA_UI_QUERY, ui_query_head, sizeof ui_query_head)
+            ? nu_api->hook_function(nu_mod, "menu data source query (locked tune: mods' parts only)", nu_game + NU_RVA_UI_QUERY, (void *)nu_ui_query_hook, (void **)&nu_real_ui_query)
+            : NULL;
+        static const unsigned char shop_tune_head[] = { 0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x48, 0x8B, 0xD9 };
+        FH2Hook *hx = nu_code_matches(NU_RVA_SHOP_TUNE, shop_tune_head, sizeof shop_tune_head)
+            ? nu_api->hook_function(nu_mod, "upgrade shop Tune car (locked tune: blocked)", nu_game + NU_RVA_SHOP_TUNE, (void *)nu_shop_tune_hook, (void **)&nu_real_shop_tune)
+            : NULL;
+        /* the filter and the Tune car block first: without them the bypass would open every part and the tune */
+        if (hq && hx && hc && ht && nu_api->enable_hooks(nu_mod, hq) && nu_api->enable_hooks(nu_mod, hx) &&
+            nu_api->enable_hooks(nu_mod, hc) && nu_api->enable_hooks(nu_mod, ht))
+            nu_say("locked tunes: Custom upgrade offers the parts mods add (NOS Kit, Underglow); the game's own parts stay locked");
+        else
+            nu_say("could not hook the locked tune prompt; a locked tune still has to be removed to fit the NOS Kit");
+    } else {
+        nu_say("the locked tune prompt is not the expected code; a locked tune still has to be removed to fit the NOS Kit");
+    }
     return 0;
 }
 
