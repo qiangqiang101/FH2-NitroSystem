@@ -45,7 +45,8 @@ Buy a **NOS Kit** for your car in the garage, then hold **LB** (or any button yo
 | Nitro System | On / Off | On | Turns NOS on or off (the mod's name stays Nitro System). Off also hides the NOS gauge. |
 | NOS Button | LB, RB, A, B, X, Y, LS Click, RS Click, D-Pad, Back, Start, LT, RT | LB | Which button burns NOS. Applies right away. |
 | NOS Debug Overlay | On / Off | Off | Draws debug info over the game (see below). |
-| HUD Theme | Original / Fast & Furious | Fast & Furious | Original is the Forza Horizon 2 HUD with a yellow NOS bar. Fast & Furious has a cyan NOS bar, cyan gears and cyan ABS / TCS / STM icons. **Needs a game restart.** |
+| HUD Theme | Original / Fast & Furious | Fast & Furious | Both use Fast & Furious's own NOS bar. Original is the Forza Horizon 2 HUD with the bar in yellow. Fast & Furious has a cyan NOS bar, cyan gears, cyan ABS / TCS / STM icons and F&F's pink redline. Applies right away. |
+| NOS Boost | Original / Fast & Furious | Fast & Furious | Fast & Furious: the game's own nitrous (left over from F&F in FH2's physics): engine torque times **NOS Boost Multiplier** after the buildup, at full throttle only, as in F&F. Original: the 2.0.3 push along the car's nose, at any throttle. Applies right away. |
 | Require NOS Kit | On / Off | On | On: only cars with the NOS Kit upgrade have NOS, and the kit's stage sets the tank and its recharge. Off: every car has NOS, with the NOS Tank Capacity and NOS Recharge Rate, and the NOS Kit isn't in the garage. Which cars have NOS changes right away; the NOS Kit's garage entry comes or goes **after a game restart**. The stage each car had is kept meanwhile. |
 | Hide NOS Gauge Without Kit | On / Off | On | Hides the NOS gauge frame on cars without the kit. Off leaves an empty frame. Applies right away. |
 | NOS Boost Multiplier | 1.0x - 2.0x | 1.6x | Strength of the push, for every kit stage and for Drivatars. |
@@ -84,6 +85,7 @@ RefundOnRewind=1
 DrivatarNitro=0
 Rumble=1
 HudTheme=FF
+BoostMode=FF
 DisabledCars=3884
 RequireNitrousKit=1
 HudHide=1
@@ -123,7 +125,8 @@ The NOS Kit fitted to each car you own is kept beside the game's saves, in `data
 
 A few notes on the file:
 
-- `HudTheme` is `FF` (Fast & Furious, the default) or `Original`. The mod writes the HUD files when it starts and when you change the setting, and the game reads them the next time it starts.
+- `HudTheme` is `FF` (Fast & Furious, the default) or `Original`. Both themes are in the speedometer the mod writes at startup, so changing it shows right away.
+- `BoostMode` is `FF` (the game's own nitrous, the default) or `Original` (the 2.0.3 push).
 
 - `NitroButton` picks which controller button burns NOS (default `LB`). An unknown value falls back to `LB`. In the ini you write the name:
 
