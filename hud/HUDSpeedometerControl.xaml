@@ -47,6 +47,7 @@
 
 
             <Color x:Key="A_Color_Nitrous_Fill">#FF2DB2FF</Color>
+            <Color x:Key="A_Color_Nitrous_Fill_Original">#FFF4F444</Color>
 
             <Color x:Key="A_Color_Nitrous_Background">#35FFFFFF</Color>
 
@@ -315,6 +316,21 @@
                 </Style.Triggers>
 
             </Style>
+            <Style x:Key="A_Style_FZMaterial_ABSLight_FF" TargetType="local:FZMaterial" BasedOn="{StaticResource A_Style_FZMaterial_Lights}">
+
+                <Setter Property="ImageSource" Value="{DynamicResource A_BitmapImage_ABSIcon_Off}" />
+
+                <Style.Triggers>
+
+                    <DataTrigger Binding="{Binding IsABSOn}" Value="True">
+
+                         <Setter Property="ImageSource" Value="{DynamicResource A_BitmapImage_ABSIcon_On_FF}" />
+
+                    </DataTrigger>
+
+                </Style.Triggers>
+
+            </Style>
 
 
 
@@ -333,6 +349,21 @@
                 </Style.Triggers>
 
             </Style>
+            <Style x:Key="A_Style_FZMaterial_TCRLight_FF" TargetType="local:FZMaterial" BasedOn="{StaticResource A_Style_FZMaterial_Lights}">
+
+                <Setter Property="ImageSource" Value="{DynamicResource A_BitmapImage_TCRIcon_Off}" />
+
+                <Style.Triggers>
+
+                    <DataTrigger Binding="{Binding IsTCROn}" Value="True">
+
+                         <Setter Property="ImageSource" Value="{DynamicResource A_BitmapImage_TCRIcon_On_FF}" />
+
+                    </DataTrigger>
+
+                </Style.Triggers>
+
+            </Style>
 
 
 
@@ -345,6 +376,21 @@
                     <DataTrigger Binding="{Binding IsSTMOn}" Value="True">
 
                          <Setter Property="ImageSource" Value="{DynamicResource A_BitmapImage_STMIcon_On}" />
+
+                    </DataTrigger>
+
+                </Style.Triggers>
+
+            </Style>
+            <Style x:Key="A_Style_FZMaterial_STMLight_FF" TargetType="local:FZMaterial" BasedOn="{StaticResource A_Style_FZMaterial_Lights}">
+
+                <Setter Property="ImageSource" Value="{DynamicResource A_BitmapImage_STMIcon_Off}" />
+
+                <Style.Triggers>
+
+                    <DataTrigger Binding="{Binding IsSTMOn}" Value="True">
+
+                         <Setter Property="ImageSource" Value="{DynamicResource A_BitmapImage_STMIcon_On_FF}" />
 
                     </DataTrigger>
 
@@ -472,6 +518,74 @@
 
             </Style>
 
+            <Style x:Key="A_Style_FZMaterial_GearDisplay_FF" TargetType="local:FZMaterial">
+
+                <Style.Triggers>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="0">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_R.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="1">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_1_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="2">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_2_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="3">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_3_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="4">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_4_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="5">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_5_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="6">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_6_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="7">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_7_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="8">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_8_FF.png" />
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentGear}" Value="9">
+
+                         <Setter Property="ImageSource" Value="/ForzaUI;component/Textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_N.png" />
+
+                    </DataTrigger>
+
+                </Style.Triggers>
+
+            </Style>
+
 
 
             <Style x:Key="A_Style_FZMaterial_Needle" TargetType="local:FZMaterial">
@@ -531,10 +645,13 @@
 
 
                     <ImageSource x:Key="A_BitmapImage_ABSIcon_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Digital_ABS_On.png</ImageSource>
+                    <ImageSource x:Key="A_BitmapImage_ABSIcon_On_FF">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Digital_ABS_On_FF.png</ImageSource>
 
                     <ImageSource x:Key="A_BitmapImage_TCRIcon_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Digital_TCR_On.png</ImageSource>
+                    <ImageSource x:Key="A_BitmapImage_TCRIcon_On_FF">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Digital_TCR_On_FF.png</ImageSource>
 
                     <ImageSource x:Key="A_BitmapImage_STMIcon_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Digital_STM_On.png</ImageSource>
+                    <ImageSource x:Key="A_BitmapImage_STMIcon_On_FF">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Digital_STM_On_FF.png</ImageSource>
 
                     <ImageSource x:Key="A_BitmapImage_ShiftLight_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_ShiftLight_Digital_On.png</ImageSource>
 
@@ -552,7 +669,10 @@
 
                                 <local:FZMaterial Width="32" Height="32" Style="{StaticResource A_Style_FZMaterial_ShiftLight}" HorizontalAlignment="Right" Margin="0,0,-2,-34"/> <!-- Shift Light -->
 
-                                <local:FZMaterial Width="64" Height="128" Style="{StaticResource A_Style_FZMaterial_GearDisplay}" Margin="2,0,0,-2"/> <!-- Gear -->
+                                <Grid> <!-- Gear: Original and Fast & Furious, the theme shows one -->
+                                    <local:FZMaterial Width="64" Height="128" Style="{StaticResource A_Style_FZMaterial_GearDisplay}" Margin="2,0,0,-2" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/>
+                                    <local:FZMaterial Width="64" Height="128" Style="{StaticResource A_Style_FZMaterial_GearDisplay_FF}" Margin="2,0,0,-2" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/>
+                                </Grid>
 
                             </StackPanel>
 
@@ -564,100 +684,49 @@
 
                             <StackPanel VerticalAlignment="Bottom" Orientation="Vertical" Margin="-3,0,0,6">
 
-                                <local:FZMaterial  Style="{StaticResource A_Style_FZMaterial_ABSLight}" Margin="0,0,0,-40"/>
+                                <Grid Margin="0,0,0,-40"><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_ABSLight}" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_ABSLight_FF}" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/></Grid>
 
-                                <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_TCRLight}" Margin="0,0,0,-40"/>
+                                <Grid Margin="0,0,0,-40"><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_TCRLight}" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_TCRLight_FF}" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/></Grid>
 
-                                <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_STMLight}" Margin="0,0,0,0"/>
+                                <Grid Margin="0,0,0,0"><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_STMLight}" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_STMLight_FF}" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/></Grid>
 
                             </StackPanel>
 
                         </StackPanel>
 
-                        <local:FZMaterial Height="{StaticResource A_Double_Speedo_Digital_Height}" Width="{StaticResource A_Double_Speedo_Width}" RenderTransformOrigin="0.5,0.5" Margin="1,-35,0,0"> <!-- Gauge -->
+                        <Grid Margin="1,-35,0,0"> <!-- Gauges: Original and Fast & Furious, the theme shows one -->
+                        <local:FZMaterial Height="{StaticResource A_Double_Speedo_Digital_Height}" Width="{StaticResource A_Double_Speedo_Width}" RenderTransformOrigin="0.5,0.5" Opacity="{Binding RPMGaugeNumbers[16].YPos}"> <!-- Gauge -->
                         <local:FZMaterial.Preset>
                             <local:FZMaterialPresetDigitalGauge FillAmount="{Binding GaugeFillAmount}" RedLineAmount="{Binding GaugeRedlineAmount}" SmallDash="{Binding GaugeSmallDashAmount}" LargeDash="{Binding GaugeLargeDashAmount}" />
                         </local:FZMaterial.Preset>
                     </local:FZMaterial>
-                    <!-- Authentic Fast & Furious NOS Digital Bar (4 Segments with Transparent Gaps) -->
-                    <StackPanel Orientation="Horizontal" Margin="21,-22,0,0" Opacity="{Binding RPMGaugeNumbers[20].YPos}">
+                    <!-- Gauge, Fast & Furious (its pink redline): the game's digital gauge, LargeDash -7 picks F&F's shader -->
+                    <local:FZMaterial Height="{StaticResource A_Double_Speedo_Digital_Height}" Width="{StaticResource A_Double_Speedo_Width}" RenderTransformOrigin="0.5,0.5" Opacity="{Binding RPMGaugeNumbers[17].YPos}">
+                        <local:FZMaterial.Preset>
+                            <local:FZMaterialPresetDigitalGauge FillAmount="{Binding GaugeFillAmount}" RedLineAmount="{Binding GaugeRedlineAmount}" SmallDash="{Binding GaugeSmallDashAmount}" LargeDash="-7" />
+                        </local:FZMaterial.Preset>
+                    </local:FZMaterial>
+                    </Grid>
+                    <!-- NOS: Fast & Furious's own digital nitrous bar (its shader, hosted by the RadialBar preset: AngleAmount 0.456;
+                         Ratio = RPMGaugeNumbers[17].XPos, the tank; TipGlowFade = RPMGaugeNumbers[16].XPos, boosting) -->
+                    <StackPanel Orientation="Horizontal" Margin="3,-32,0,0" Opacity="{Binding RPMGaugeNumbers[20].YPos}">
                         <Grid Margin="0,6,0,0">
-                            <!-- 4 Sequential NOS Segments with Translucent Empty Background & Active White Tip Glow -->
-                            <StackPanel Orientation="Horizontal" Width="245" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0">
-                                <!-- Segment 1 (Leftmost) -->
-                                <Grid DataContext="{Binding RPMGaugeNumbers[17]}" Width="59" Height="8" Margin="0,0,3,0">
-                                    <Rectangle Width="59" Height="8" Fill="#35FFFFFF"/>
-                                    <Grid Width="59" Height="8" HorizontalAlignment="Left" ClipToBounds="True" RenderTransformOrigin="0.0,0.5">
-                                        <Grid.RenderTransform>
-                                            <ScaleTransform ScaleX="{Binding XPos}"/>
-                                        </Grid.RenderTransform>
-                                        <Rectangle Width="59" Height="8" Fill="#FF2DB2FF"/>
-                                    </Grid>
-                                </Grid>
-
-                                <!-- Segment 2 -->
-                                <Grid DataContext="{Binding RPMGaugeNumbers[18]}" Width="59" Height="8" Margin="0,0,3,0">
-                                    <Rectangle Width="59" Height="8" Fill="#35FFFFFF"/>
-                                    <Grid Width="59" Height="8" HorizontalAlignment="Left" ClipToBounds="True" RenderTransformOrigin="0.0,0.5">
-                                        <Grid.RenderTransform>
-                                            <ScaleTransform ScaleX="{Binding XPos}"/>
-                                        </Grid.RenderTransform>
-                                        <Rectangle Width="59" Height="8" Fill="#FF2DB2FF"/>
-                                    </Grid>
-                                </Grid>
-
-                                <!-- Segment 3 -->
-                                <Grid DataContext="{Binding RPMGaugeNumbers[19]}" Width="59" Height="8" Margin="0,0,3,0">
-                                    <Rectangle Width="59" Height="8" Fill="#35FFFFFF"/>
-                                    <Grid Width="59" Height="8" HorizontalAlignment="Left" ClipToBounds="True" RenderTransformOrigin="0.0,0.5">
-                                        <Grid.RenderTransform>
-                                            <ScaleTransform ScaleX="{Binding XPos}"/>
-                                        </Grid.RenderTransform>
-                                        <Rectangle Width="59" Height="8" Fill="#FF2DB2FF"/>
-                                    </Grid>
-                                </Grid>
-
-                                <!-- Segment 4 (Rightmost) -->
-                                <Grid DataContext="{Binding RPMGaugeNumbers[20]}" Width="59" Height="8">
-                                    <Rectangle Width="59" Height="8" Fill="#35FFFFFF"/>
-                                    <Grid Width="59" Height="8" HorizontalAlignment="Left" ClipToBounds="True" RenderTransformOrigin="0.0,0.5">
-                                        <Grid.RenderTransform>
-                                            <ScaleTransform ScaleX="{Binding XPos}"/>
-                                        </Grid.RenderTransform>
-                                        <Rectangle Width="59" Height="8" Fill="#FF2DB2FF"/>
-                                    </Grid>
-                                </Grid>
-                            </StackPanel>
-                            <!-- One continuous tip glow across all 4 segments. YPos of RPMGaugeNumbers[17] is the pixel offset of its right edge
-                                 from the bar end (245px): the leading edge of the fill minus 245. Clipped to the bar; parked far left when idle. -->
-                            <Grid Width="245" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0" ClipToBounds="True">
-                                <Grid DataContext="{Binding RPMGaugeNumbers[17]}" Width="245" Height="8" HorizontalAlignment="Left">
-                                    <Grid.RenderTransform>
-                                        <TranslateTransform X="{Binding YPos}"/>
-                                    </Grid.RenderTransform>
-                                    <Rectangle Height="8" Margin="215,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="217,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="219,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="221,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="223,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="225,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="227,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="229,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="231,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="233,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="235,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="237,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="239,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="241,0,0,0" Fill="#2AEAFAFF"/>
-                                    <Rectangle Height="8" Margin="242,0,0,0" Fill="#FFFFFFFF"/>
-                                </Grid>
-                            </Grid>
-                            <!-- Outer Bracket -->
+                            <local:FZMaterial Height="38" Width="297" Margin="-0.5,0,0,0" Color="{StaticResource A_Color_Nitrous_Fill}" Opacity="{Binding RPMGaugeNumbers[17].YPos}">
+                                <local:FZMaterial.Preset>
+                                    <local:FZMaterialPresetRadialBar AngleAmount="0.456" BarWidth="0" ShadowIntensity="0" TargetRatio="1.0"
+                                                                     Ratio="{Binding RPMGaugeNumbers[17].XPos}"
+                                                                     TipGlowFade="{Binding RPMGaugeNumbers[16].XPos}" />
+                                </local:FZMaterial.Preset>
+                            </local:FZMaterial>
+                            <local:FZMaterial Height="38" Width="297" Margin="-0.5,0,0,0" Color="{StaticResource A_Color_Nitrous_Fill_Original}" Opacity="{Binding RPMGaugeNumbers[16].YPos}">
+                                <local:FZMaterial.Preset>
+                                    <local:FZMaterialPresetRadialBar AngleAmount="0.456" BarWidth="0" ShadowIntensity="0" TargetRatio="1.0"
+                                                                     Ratio="{Binding RPMGaugeNumbers[17].XPos}"
+                                                                     TipGlowFade="{Binding RPMGaugeNumbers[16].XPos}" />
+                                </local:FZMaterial.Preset>
+                            </local:FZMaterial>
                             <local:FZMaterial ImageSource="/ForzaUI;component/Textures/Data_Bound/SpireHUD/HUD_Nos_Outline_Digital_Bar.png"
-                                              Width="260"
-                                              Height="20"
-                                              Margin="2,-3,0,0"
-                                              HorizontalAlignment="Center" />
+                                              Width="260" Height="20" Margin="2,-3,0,0" HorizontalAlignment="Center" />
                         </Grid>
                     </StackPanel>
 
@@ -688,10 +757,13 @@
 
 
                     <ImageSource x:Key="A_BitmapImage_ABSIcon_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Analogue_ABS_On.png</ImageSource>
+                    <ImageSource x:Key="A_BitmapImage_ABSIcon_On_FF">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Analogue_ABS_On_FF.png</ImageSource>
 
                     <ImageSource x:Key="A_BitmapImage_TCRIcon_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Analogue_TCR_On.png</ImageSource>
+                    <ImageSource x:Key="A_BitmapImage_TCRIcon_On_FF">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Analogue_TCR_On_FF.png</ImageSource>
 
                     <ImageSource x:Key="A_BitmapImage_STMIcon_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Analogue_STM_On.png</ImageSource>
+                    <ImageSource x:Key="A_BitmapImage_STMIcon_On_FF">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_Assist_Analogue_STM_On_FF.png</ImageSource>
 
                     <ImageSource x:Key="A_BitmapImage_ShiftLight_On">/ForzaUI;component/Textures/Data_Bound/Anthem/HUD/HUD_Dial_ShiftLight_Digital_On.png</ImageSource>
 
@@ -730,547 +802,62 @@
 
 
 
-                    <local:FZMaterial Height="{StaticResource A_Double_Speedo_Analog_Height}" Width="{StaticResource A_Double_Speedo_Width}" RenderTransformOrigin="0.5,0.5" Data="{StaticResource A_FZGeometry_AnalogGaugeMesh}"> <!-- Gauge -->
+                    <local:FZMaterial Height="{StaticResource A_Double_Speedo_Analog_Height}" Width="{StaticResource A_Double_Speedo_Width}" RenderTransformOrigin="0.5,0.5" Data="{StaticResource A_FZGeometry_AnalogGaugeMesh}" Opacity="{Binding RPMGaugeNumbers[16].YPos}"> <!-- Gauge -->
                          <local:FZMaterial.Preset>
                              <local:FZMaterialPresetAnalogGauge FillAmount="{Binding GaugeFillAmount}" RedLineAmount="{Binding GaugeRedlineAmount}" SmallDash="{Binding GaugeSmallDashAmount}" LargeDash="{Binding GaugeLargeDashAmount}" />
                           </local:FZMaterial.Preset>
                      </local:FZMaterial>
-
-<!-- Authentic Fast & Furious NOS Radial Bar Translucent Background Track (4 Segments) -->
-                    <!-- Background Segment 4 (Top: Angle 128.7) -->
-                    <local:FZMaterial Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Background}"
-                                      Opacity="{Binding RPMGaugeNumbers[20].YPos}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="128.7"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
+                    <!-- Gauge, Fast & Furious (its pink redline): F&F's analog gauge shader, hosted by the RadialBar preset
+                         (AngleAmount 0.654; Ratio fill, TargetRatio redline, TipGlowFade large dashes, ShadowIntensity small) -->
+                    <local:FZMaterial Height="{StaticResource A_Double_Speedo_Analog_Height}" Width="{StaticResource A_Double_Speedo_Width}" RenderTransformOrigin="0.5,0.5" Data="{StaticResource A_FZGeometry_AnalogGaugeMesh}" Opacity="{Binding RPMGaugeNumbers[17].YPos}">
                         <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="1.0"/>
+                            <local:FZMaterialPresetRadialBar AngleAmount="0.654" BarWidth="0" Ratio="{Binding GaugeFillAmount}" TargetRatio="{Binding GaugeRedlineAmount}" TipGlowFade="{Binding GaugeLargeDashAmount}" ShadowIntensity="{Binding GaugeSmallDashAmount}" />
                         </local:FZMaterial.Preset>
                     </local:FZMaterial>
 
-                    <!-- Background Segment 3 (Angle 107.8) -->
-                    <local:FZMaterial Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Background}"
-                                      Opacity="{Binding RPMGaugeNumbers[20].YPos}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="107.8"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="1.0"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Background Segment 2 (Angle 86.9) -->
-                    <local:FZMaterial Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Background}"
-                                      Opacity="{Binding RPMGaugeNumbers[20].YPos}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="86.9"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="1.0"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Background Segment 1 (Bottom: Angle 66.0) -->
-                    <local:FZMaterial Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Background}"
-                                      Opacity="{Binding RPMGaugeNumbers[20].YPos}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="66.0"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="1.0"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Authentic Fast & Furious NOS Radial Bar Active Cyan Fill (4 Sequential Segments) -->
-                    <!-- Segment 4 (Top: Angle 128.7, drains first via RPMGaugeNumbers[20]) -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[20]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Fill}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="128.7"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Segment 3 (Angle 107.8, drains second via RPMGaugeNumbers[19]) -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[19]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Fill}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="107.8"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Segment 2 (Angle 86.9, drains third via RPMGaugeNumbers[18]) -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[18]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Fill}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="86.9"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Segment 1 (Bottom: Angle 66.0, drains last via RPMGaugeNumbers[17]) -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[17]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="{StaticResource A_Color_Nitrous_Fill}">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="66.0"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.936"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Authentic Fast & Furious NOS Active Glowing Tip -->
-                    <!-- Stacked translucent arcs, each ending on the fill's leading edge and narrower than the last.
-                         Their opacity adds up toward the tip, giving a smooth blue-to-white fade. Widest = kGlowTrail in nitro_mod.cpp. -->
-                    <!-- Fade pass 1: 12.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-6.000"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9587"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 2: 11.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-5.500"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9614"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 3: 10.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-5.000"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9641"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 4: 9.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-4.500"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9669"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 5: 8.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-4.000"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9696"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 6: 7.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-3.500"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9724"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 7: 6.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-3.000"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9751"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 8: 5.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-2.500"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9779"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 9: 4.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-2.000"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9806"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 10: 3.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-1.500"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9834"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 11: 2.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-1.000"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9861"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Fade pass 12: 1.0 deg -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#22EAF8FF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-0.500"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9888"
-                                                             BarWidth="0.051"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Bright tip speck -->
-                    <local:FZMaterial DataContext="{Binding RPMGaugeNumbers[16]}"
-                                      Height="300"
-                                      Width="300"
-                                      RenderTransformOrigin="0.5,0.5"
-                                      Color="#FFFFFFFF">
-                        <local:FZMaterial.RenderTransform>
-                            <TransformGroup>
-                                <RotateTransform Angle="{Binding YPos}"/>
-                                <RotateTransform Angle="-0.700"/>
-                                <ScaleTransform ScaleX="1.665"
-                                                ScaleY="1.665"/>
-                            </TransformGroup>
-                        </local:FZMaterial.RenderTransform>
-                        <local:FZMaterial.Preset>
-                            <local:FZMaterialPresetRadialBar TargetRatio="1.0"
-                                                             ShadowIntensity="0"
-                                                             TipGlowFade="0.0"
-                                                             AngleAmount="0.9877"
-                                                             BarWidth="0.058"
-                                                             BackgroundColor="#00000000"
-                                                             Ratio="{Binding XPos}"/>
-                        </local:FZMaterial.Preset>
-                    </local:FZMaterial>
-
-                    <!-- Authentic Fast & Furious NOS Radial Bar Outline -->
-                    <local:FZMaterial Height="256"
-                                      Width="128"
+                    <!-- NOS: Fast & Furious's own radial nitrous bar (its shader, hosted by the RadialBar preset: AngleAmount 0.123;
+                         Ratio = RPMGaugeNumbers[17].XPos, the tank; TipGlowFade = RPMGaugeNumbers[16].XPos, boosting) -->
+                    <local:FZMaterial Height="256" Width="128"
                                       ImageSource="/ForzaUI;component/Textures/Data_Bound/SpireHUD/HUD_Nos_Outline_Radial_Bar.png"
-                                      Opacity="{Binding RPMGaugeNumbers[20].YPos}"
-                                      RenderTransformOrigin="0.0,0.5">
+                                      RenderTransformOrigin="0.0,0.5" Opacity="{Binding RPMGaugeNumbers[20].YPos}">
                         <local:FZMaterial.RenderTransform>
                             <TransformGroup>
-                                <TranslateTransform X="-109"
-                                                    Y="-14"/>
+                                <TranslateTransform X="-109" Y="-14"/>
                             </TransformGroup>
                         </local:FZMaterial.RenderTransform>
                     </local:FZMaterial>
+                    <Grid Opacity="{Binding RPMGaugeNumbers[17].YPos}">
+                    <local:FZMaterial Height="300" Width="300" RenderTransformOrigin="0.5,0.5"
+                                      Color="{StaticResource A_Color_Nitrous_Fill}" Opacity="{Binding RPMGaugeNumbers[20].YPos}">
+                        <local:FZMaterial.RenderTransform>
+                            <TransformGroup>
+                                <RotateTransform Angle="0"/>
+                                <ScaleTransform ScaleX="1.2645" ScaleY="1.2645" />
+                            </TransformGroup>
+                        </local:FZMaterial.RenderTransform>
+                        <local:FZMaterial.Preset>
+                            <local:FZMaterialPresetRadialBar AngleAmount="0.123" BarWidth="0" ShadowIntensity="0" TargetRatio="1.0"
+                                                             Ratio="{Binding RPMGaugeNumbers[17].XPos}"
+                                                             TipGlowFade="{Binding RPMGaugeNumbers[16].XPos}" />
+                        </local:FZMaterial.Preset>
+                    </local:FZMaterial>
+                    </Grid>
+                    <Grid Opacity="{Binding RPMGaugeNumbers[16].YPos}">
+                    <local:FZMaterial Height="300" Width="300" RenderTransformOrigin="0.5,0.5"
+                                      Color="{StaticResource A_Color_Nitrous_Fill_Original}" Opacity="{Binding RPMGaugeNumbers[20].YPos}">
+                        <local:FZMaterial.RenderTransform>
+                            <TransformGroup>
+                                <RotateTransform Angle="0"/>
+                                <ScaleTransform ScaleX="1.2645" ScaleY="1.2645" />
+                            </TransformGroup>
+                        </local:FZMaterial.RenderTransform>
+                        <local:FZMaterial.Preset>
+                            <local:FZMaterialPresetRadialBar AngleAmount="0.123" BarWidth="0" ShadowIntensity="0" TargetRatio="1.0"
+                                                             Ratio="{Binding RPMGaugeNumbers[17].XPos}"
+                                                             TipGlowFade="{Binding RPMGaugeNumbers[16].XPos}" />
+                        </local:FZMaterial.Preset>
+                    </local:FZMaterial>
+                    </Grid>
 
 <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_Needle}" HorizontalAlignment="Center" VerticalAlignment="Center"> <!-- Needle -->
 
@@ -1302,7 +889,10 @@
 
                                 <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_ShiftLight}" Width="24" Height="24" Margin="24,0,0,-26"/> <!-- Shift Light -->
 
-                                <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_GearDisplay}" Width="48" Height="96"/> <!-- Gear -->
+                                <Grid> <!-- Gear: Original and Fast & Furious, the theme shows one -->
+                                    <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_GearDisplay}" Width="48" Height="96" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/>
+                                    <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_GearDisplay_FF}" Width="48" Height="96" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/>
+                                </Grid>
 
                             </StackPanel>
 
@@ -1316,11 +906,11 @@
 
                         <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,5,0,0">
 
-                            <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_ABSLight}" Margin="0,0,-24,0"/>
+                            <Grid Margin="0,0,-24,0"><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_ABSLight}" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_ABSLight_FF}" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/></Grid>
 
-                            <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_TCRLight}" Margin="0,0,-24,0"/>
+                            <Grid Margin="0,0,-24,0"><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_TCRLight}" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_TCRLight_FF}" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/></Grid>
 
-                            <local:FZMaterial Style="{StaticResource A_Style_FZMaterial_STMLight}" Margin="0,0,0,0"/>
+                            <Grid Margin="0,0,0,0"><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_STMLight}" Opacity="{Binding RPMGaugeNumbers[16].YPos}"/><local:FZMaterial Style="{StaticResource A_Style_FZMaterial_STMLight_FF}" Opacity="{Binding RPMGaugeNumbers[17].YPos}"/></Grid>
 
                         </StackPanel>
 

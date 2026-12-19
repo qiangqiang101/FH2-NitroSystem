@@ -44,7 +44,8 @@ static std::atomic<bool> g_rumble{true};             // "Controller Rumble" whil
 static std::atomic<bool> g_refund_on_rewind{true};   // "Refund Nitro on Rewind": a rewind gives back the nitro used since the point it returns to
 static std::atomic<bool> g_refill_on_start{true};    // "Refill Nitro on Race Start": full tank when the car is put somewhere else
 static std::atomic<bool> g_drivatar_nitro{false};    // "Drivatar Nitro": Drivatars burn nitro too, from tanks of their own
-static std::atomic<int> g_hud_theme{1};              // "HUD Theme": 0 = Original (yellow NOS bar), 1 = Fast & Furious (cyan); needs a restart
+static std::atomic<int> g_boost_mode{1};             // "NOS Boost": 1 = Fast & Furious (the game's own nitrous), 0 = Original (2.0.3 push)
+static std::atomic<int> g_hud_theme{1};              // "HUD Theme": 0 = Original (yellow NOS bar), 1 = Fast & Furious (cyan); changes right away
 static std::atomic<float> g_torque_scale{1.6f};      // Spire default TorqueScale = 1.6
 static std::atomic<float> g_duration{20.0f};         // Spire default Duration = 20s
 static std::atomic<float> g_buildup_time{0.5f};      // Spire default BuildupTime = 0.5s
@@ -248,6 +249,8 @@ static void load_config() {
     g_sl_on.store(GetPrivateProfileIntW(L"Settings", L"SpeedLinesEnabled", 1, g_ini_path) != 0);
 
     wchar_t theme[32];
+    GetPrivateProfileStringW(L"Settings", L"BoostMode", L"FF", theme, 32, g_ini_path);
+    g_boost_mode.store(_wcsicmp(theme, L"Original") == 0 ? 0 : 1);
     GetPrivateProfileStringW(L"Settings", L"HudTheme", L"FF", theme, 32, g_ini_path);
     g_hud_theme.store(_wcsicmp(theme, L"Original") == 0 ? 0 : 1);   // unknown values fall back to FF
 
@@ -323,6 +326,7 @@ static void save_config() {
     std::wstring cars;
     for (int i = 0; i < g_disabled_count.load(); ++i) cars += (i ? L"," : L"") + std::to_wstring(g_disabled_cars[i]);
     WritePrivateProfileStringW(L"Settings", L"DisabledCars", cars.c_str(), g_ini_path);
+    WritePrivateProfileStringW(L"Settings", L"BoostMode", g_boost_mode.load() == 0 ? L"Original" : L"FF", g_ini_path);
     WritePrivateProfileStringW(L"Settings", L"HudTheme", g_hud_theme.load() == 0 ? L"Original" : L"FF", g_ini_path);
     swprintf_s(buf, 64, L"%.2f", g_torque_scale.load());
     WritePrivateProfileStringW(L"Settings", L"TorqueScale", buf, g_ini_path);
@@ -343,17 +347,21 @@ static void save_config() {
 }
 
 // HUD themes. The HUD files live in this DLL (src\hud.rc) and are written to mediaoverride through the platform.
-// The speedometer XAML and the NOS outlines are needed by both themes. The gears and the ABS/TCR/STM "on" icons
-// are Fast & Furious art, so with the Original theme they aren't replaced and the game reads its own.
+// Both themes are in the speedometer XAML at once (the NOS bars in cyan and yellow, the gears, the ABS/TCR/STM "on"
+// icons, F&F's gauges and FH2's), and RPMGaugeNumbers[16].YPos / [17].YPos show one or the other (detour_speedo_tick),
+// so the theme changes right away. The F&F gears and icons get names of their own (..._FF) so the game's stay as
+// they are; older versions put them over the game's, and those are cleared.
 struct HudFile {
     const char* resource;    // name in hud.rc
     const char* media_path;  // relative to media
-    bool ff_only;
+    const char* old_path;    // where older versions put it (cleared), or nullptr
 };
-#define HUD_GEAR(n) {"HUD_Dial_Digital_Gear_" #n, "ui/textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_" #n ".swatchbin", true}
-#define HUD_ICON(kind, what) {"HUD_Dial_Assist_" kind "_" what "_On", "ui/textures/data_bound/Anthem/HUD/HUD_Dial_Assist_" kind "_" what "_On.swatchbin", true}
-#define HUD_OUTLINE(name) {"HUD_Nos_Outline_" name "_Bar", "ui/textures/data_bound/SpireHUD/HUD_Nos_Outline_" name "_Bar.swatchbin", false}
-static const HudFile k_hud_xaml = {"HUDSpeedometerControl", "ui/Controls/HUDSpeedometerControl.xaml", false};
+#define HUD_GEAR(n) {"HUD_Dial_Digital_Gear_" #n, "ui/textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_" #n "_FF.swatchbin", \
+                     "ui/textures/Anthem/HUD/Speedometer/HUD_Dial_Digital_Gear_" #n ".swatchbin"}
+#define HUD_ICON(kind, what) {"HUD_Dial_Assist_" kind "_" what "_On", "ui/textures/data_bound/Anthem/HUD/HUD_Dial_Assist_" kind "_" what "_On_FF.swatchbin", \
+                              "ui/textures/data_bound/Anthem/HUD/HUD_Dial_Assist_" kind "_" what "_On.swatchbin"}
+#define HUD_OUTLINE(name) {"HUD_Nos_Outline_" name "_Bar", "ui/textures/data_bound/SpireHUD/HUD_Nos_Outline_" name "_Bar.swatchbin", nullptr}
+static const HudFile k_hud_xaml = {"HUDSpeedometerControl", "ui/Controls/HUDSpeedometerControl.xaml", nullptr};
 static const HudFile k_hud_files[] = {
     HUD_OUTLINE("Digital"), HUD_OUTLINE("Radial"),
     HUD_GEAR(1), HUD_GEAR(2), HUD_GEAR(3), HUD_GEAR(4), HUD_GEAR(5), HUD_GEAR(6), HUD_GEAR(7), HUD_GEAR(8),
@@ -383,42 +391,27 @@ static bool load_hud_resource(const char* name, std::string& out) {
     return true;
 }
 
-static void replace_all(std::string& s, const char* from, const char* to) {
-    const size_t n = strlen(from);
-    for (size_t pos = 0; (pos = s.find(from, pos)) != std::string::npos; pos += strlen(to)) s.replace(pos, n, to);
-}
-
+// Written once, at startup: both themes are in it.
 static void apply_hud_theme() {
     if (!g_api || !g_mod || g_api->api_version < 2) return;
-    const bool ff = g_hud_theme.load() != 0;
-
     std::string xaml;
     if (!load_hud_resource(k_hud_xaml.resource, xaml)) {
         g_api->log(g_mod, "HUD: the speedometer XAML is missing from the DLL.");
         return;
     }
-    if (!ff) {
-        // The XAML is written with the Fast & Furious cyan; Original turns the NOS bar yellow.
-        replace_all(xaml, "#FF2DB2FF", "#FFF4F444");   // fill: the yellow of the stock gear box
-        replace_all(xaml, "#2AEAFAFF", "#2AFFFFB0");   // tip glow
-        replace_all(xaml, "#22EAF8FF", "#22FFFFB0");   // tip glow, radial
-    }
     if (!g_api->set_file(g_mod, k_hud_xaml.media_path, xaml.data(), xaml.size()))
         g_api->log(g_mod, "HUD: couldn't replace the speedometer XAML (see platform.log).");
-
     for (const auto& f : k_hud_files) {
-        if (f.ff_only && !ff) {
-            g_api->clear_file(g_mod, f.media_path);
-            continue;
-        }
+        if (f.old_path) g_api->clear_file(g_mod, f.old_path);
         std::string data;
         if (!load_hud_resource(f.resource, data) || !g_api->set_file(g_mod, f.media_path, data.data(), data.size())) {
             char msg[256];
-            snprintf(msg, sizeof(msg), "HUD: couldn't replace %s (see platform.log).", f.media_path);
+            snprintf(msg, sizeof(msg), "HUD: couldn't add %s (see platform.log).", f.media_path);
             g_api->log(g_mod, msg);
         }
     }
-    g_api->log(g_mod, ff ? "HUD theme: Fast & Furious" : "HUD theme: Original (yellow NOS bar)");
+    g_api->log(g_mod, g_hud_theme.load() ? "HUD theme: Fast & Furious (both themes loaded; it can change any time)"
+                                         : "HUD theme: Original (both themes loaded; it can change any time)");
 }
 
 // Older versions had players copy these files into mediaoverride by hand. The platform doesn't know about them, so
@@ -468,12 +461,13 @@ static void remove_legacy_files() {
     int removed = 0;
     for (const auto& f : k_legacy_files)
         if (delete_if_known(override_path(f.path), f.size, f.hash)) ++removed;
-    // The Fast & Furious gears and icons, left behind by hand-copying or by an older version, when the theme is Original.
-    if (g_hud_theme.load() == 0) {
+    // The Fast & Furious gears and icons over the game's own, left behind by hand-copying or by an older version: they
+    // have names of their own now.
+    {
         for (const auto& f : k_hud_files) {
-            if (!f.ff_only) continue;
+            if (!f.old_path) continue;
             std::string wanted;
-            std::wstring rel(f.media_path, f.media_path + strlen(f.media_path));
+            std::wstring rel(f.old_path, f.old_path + strlen(f.old_path));
             for (auto& c : rel) if (c == L'/') c = L'\\';
             if (load_hud_resource(f.resource, wanted) &&
                 delete_if_known(override_path(rel.c_str()), wanted.size(), fnv1a(wanted.data(), wanted.size())))
@@ -499,6 +493,73 @@ static void apply_backfire_effect() {
 // Physics Hook: CCarDynamics::UpdateDynamics (RVA 0x12C1EA0 in Anthem)
 // Main per-tick vehicle simulation loop for all vehicles in the game
 typedef bool (*CCarDynamics_UpdateDynamicsFn)(void* this_ptr, void* rdx, void* r8, uint32_t r9, float dt);
+
+// The speedometer's NOS bars are Fast & Furious's own: its radial and digital nitrous-bar shaders. FH2 has no
+// preset for them, so they ride on the RadialBar preset: the game's table of UI pixel shaders gets, for RadialBar
+// (entry 200), a shader that is FH2's RadialBar for every other element and F&F's nitrous bars for elements whose
+// AngleAmount is 0.123 (radial) or 0.456 (digital), and F&F's analog gauge (its pink redline) for 0.654. The digital
+// gauge (entry 197) doesn't use LargeDash: its shader is FH2's, or F&F's when LargeDash is -7
+// (src/hud_shader.h, made by hud/shader/build.py). The XAML has both themes; see apply_hud_theme.
+// The game makes its UI shaders from that table early (see fh2mod_init), so the entries are written straight in
+// rather than through patch_bytes, which needs the game's code ready and can take seconds while every mod's hooks
+// go in: these are table entries in the game's data, not code.
+#include "hud_shader.h"
+static bool g_hud_shader = false;
+static bool ui_shader_entry(void* base, uintptr_t entry, uintptr_t fh2_blob, uint64_t fh2_size, const void* blob, size_t size) {
+    uint64_t* at = reinterpret_cast<uint64_t*>((uintptr_t)base + entry);
+    DWORD old = 0;
+    if (at[0] != (uint64_t)base + fh2_blob || at[1] != fh2_size || !VirtualProtect(at, 16, PAGE_READWRITE, &old)) return false;
+    at[0] = reinterpret_cast<uint64_t>(blob);
+    at[1] = size;
+    VirtualProtect(at, 16, old, &old);
+    return true;
+}
+#include "ff_motion_blur.h"
+static bool g_ff_blur = false;   // F&F's motion blur is in (its nitrous radial blur: no smeared flames)
+// Off: tried 16 Dec 2026 on the airstrip. The shader swap itself works (slot 105 is the live post-process shader, a
+// red marker shader showed), but zeroing the velocity params, both in the buffer game+0x132B020 fills and in the one
+// game+0x1153880 builds, changed nothing on screen: the blur that smears the flames isn't driven from there.
+static constexpr bool kFfMotionBlur = false;
+static void install_hud_shader(void* base) {
+    g_ff_blur = kFfMotionBlur && ui_shader_entry(base, 0x2E81010, 0x204DB90, 12872, kFfMotionBlurPs, sizeof kFfMotionBlurPs);   // motion blur
+    if (kFfMotionBlur)
+        g_api->log(g_mod, g_ff_blur ? "Motion blur: F&F's (its nitrous radial blur keeps the flames sharp)."
+                                    : "Motion blur: the game's shader table isn't as expected; FH2's own is kept.");
+    g_hud_shader = ui_shader_entry(base, 0x2E81600, 0x215AE30, 5012, kHudRadialPs, sizeof kHudRadialPs) &&   // RadialBar
+                   ui_shader_entry(base, 0x2E815D0, 0x21527D0, 6660, kHudDigitalGaugePs, sizeof kHudDigitalGaugePs);   // digital gauge
+    g_api->log(g_mod, g_hud_shader ? "HUD: the NOS bars and F&F's gauges are F&F's own shaders (both themes loaded)."
+                                   : "HUD: the game's UI shader table isn't as expected; the NOS bars won't draw.");
+}
+
+
+// F&F's motion blur reads VelocityParams3 (y: strength, z: how much of the background's own blur it replaces, w: how
+// fast it grows toward the screen edges). FH2 never sets y, z and w, so they're written each time the game builds the
+// motion-blur constants (game+0x1153880, its argument is the constant buffer, VelocityParams3 at +0x2200; the buffer
+// the post-process step game+0x132B020 fills is not the one that reaches the shader):
+// 0 (FH2's own blur) unless nitrous burns, F&F's radial blur while it does, easing in and out.
+static float g_blur_y = 0.03f, g_blur_w = 4.0f;   // untuned
+typedef void (*PostConstFn)(void* cb);
+static PostConstFn g_orig_post_const = nullptr;
+static float g_blur_mix = 0.0f;
+static uint64_t g_blur_tick = 0;
+static void detour_post_const(void* self) {
+    g_orig_post_const(self);
+    __try {
+        uint8_t* cb = (uint8_t*)self;
+        if (!cb) return;
+        const uint64_t now = GetTickCount64();
+        const float dt = g_blur_tick ? (std::min)(0.1f, (now - g_blur_tick) / 1000.0f) : 0.0f;
+        g_blur_tick = now;
+        const float target = g_nitro_active.load() ? 1.0f : 0.0f;
+        const float rate = target > g_blur_mix ? 4.0f : 2.0f;   // in in a quarter second, out in a half
+        g_blur_mix += (std::max)(-rate * dt, (std::min)(rate * dt, target - g_blur_mix));
+        float* vp3 = (float*)(cb + 0x2200);
+        vp3[1] = g_blur_mix > 0.001f ? g_blur_y : 0.0f;
+        vp3[2] = g_blur_mix;
+        vp3[3] = g_blur_w;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+}
 static CCarDynamics_UpdateDynamicsFn g_orig_cardynamics = nullptr;
 
 static std::atomic<uint64_t> g_physics_frames{0};
@@ -850,8 +911,53 @@ static bool update_grounded(void* car, const float* vel, float dt, uint64_t now)
     return fall_ticks < 2 && grace == 0;
 }
 
+// The game's own nitrous. FH2 still has Fast & Furious's nitrous in its car physics, only nothing asks for it:
+// each step, while the car's request (CCarDynamics +0x4F8) is set, the throttle is at least 99 %, the engine
+// speed (+0x4E8) is inside +0xDB0..+0xDB4 and what was used (+0x500) is no more than the tank (+0xDC0), the game
+// fires it (+0x4FC), counts the time used and the time since it began (+0x504), and multiplies the engine's torque
+// by 1 + (TorqueScale (+0xDB8) - 1) * the part of the buildup (+0xDBC) gone by. +0xDAC says the car has nitrous
+// (what the game's own getters tell the rest of the game). FH2's copy reads the throttle after traction control
+// and gear changes, which cut it for a moment and start the buildup again; F&F reads the pedal (+0x1198), and so
+// does it here (patch below). The tank stays ours (the kit, recharge, rewinds): the game's is kept empty.
+static const uintptr_t kNosRequest = 0x4F8;
+static const uintptr_t kNosFiring = 0x4FC;
+static const uintptr_t kNosUsed = 0x500;
+static const uintptr_t kNosElapsed = 0x504;
+static const uintptr_t kNosEnabled = 0xDAC;
+static const uintptr_t kNosRpmMin = 0xDB0;
+static const uintptr_t kNosRpmMax = 0xDB4;
+static const uintptr_t kNosTorqueScale = 0xDB8;
+static const uintptr_t kNosBuildup = 0xDBC;
+static const uintptr_t kNosTank = 0xDC0;
+static const uintptr_t kNosUpdateThrottle = 0x12EB28D;   // vcomiss xmm9, [rbx+0x1530] in the nitrous step
+static std::atomic<bool> g_native_ok{false};             // the game's nitrous step was found as expected
+static bool native_on() { return g_native_ok.load() && g_boost_mode.load() != 0; }
+static std::atomic<bool> g_native_request{false};        // the worker asks the player's car for nitrous
+static std::atomic<uint64_t> g_native_fire_tick{0};       // last physics step the player's car fired it
+static std::atomic<float> g_native_ramp{0.0f};           // the player's buildup, 0..1, as the game has it
+
+// Sets the car's nitrous up and asks for it or not; true while the game fires it.
+static bool native_nos(void* dyn, bool request, float* ramp = nullptr) {
+    auto f = [dyn](uintptr_t o) -> float& { return *(float*)((uintptr_t)dyn + o); };
+    auto i = [dyn](uintptr_t o) -> int32_t& { return *(int32_t*)((uintptr_t)dyn + o); };
+    const bool firing = i(kNosFiring) != 0;
+    if (ramp) {
+        const float b = f(kNosBuildup);
+        *ramp = firing ? (b > 0.001f ? (std::min)(1.0f, f(kNosElapsed) / b) : 1.0f) : 0.0f;
+    }
+    i(kNosEnabled) = 1;
+    f(kNosRpmMin) = -1.0e9f;
+    f(kNosRpmMax) = 1.0e9f;
+    f(kNosTorqueScale) = g_torque_scale.load();
+    f(kNosBuildup) = (std::max)(0.001f, g_buildup_time.load());
+    f(kNosTank) = 1.0e6f;
+    f(kNosUsed) = 0.0f;
+    i(kNosRequest) = request ? 1 : 0;
+    return firing && request;
+}
+
 // Push along the horizontal part of the nose so a pitched-up car isn't thrown skyward. False if the nose is
-// nearly vertical.
+// nearly vertical. (Used only when the game's nitrous step isn't what was expected.)
 static bool push_forward(const float* fwd, float* vel, float boost, float dt) {
     float dir[3] = {fwd[0], fwd[1], fwd[2]};
     int up = g_up_axis.load();
@@ -1027,16 +1133,23 @@ static void drivatar_nitro(void* dyn, uintptr_t pres, const float* fwd, float* v
             s->cooldown = 0.5f + ai_rand();
             s->state = kAiLetOffNames[why];
             fx.burning.store(false);
+            if (g_native_ok.load()) native_nos(dyn, false);
             return;
         }
         s->state = "BOOST";
         s->burned += dt_use;
         s->fuel = (std::max)(0.0f, s->fuel - dt_use);
-        const float ramp_time = g_buildup_time.load();
-        const float ramp = (ramp_time > 0.001f) ? (std::min)(1.0f, s->burned / ramp_time) : 1.0f;
-        push_forward(fwd, vel, 1.0f + (g_torque_scale.load() - 1.0f) * ramp, dt);
+        if (native_on()) {
+            native_nos(dyn, true);
+        } else {
+            if (g_native_ok.load()) native_nos(dyn, false);
+            const float ramp_time = g_buildup_time.load();
+            const float ramp = (ramp_time > 0.001f) ? (std::min)(1.0f, s->burned / ramp_time) : 1.0f;
+            push_forward(fwd, vel, 1.0f + (g_torque_scale.load() - 1.0f) * ramp, dt);
+        }
         return;
     }
+    if (g_native_ok.load()) native_nos(dyn, false);
 
     s->fuel = (std::min)(full, s->fuel + dt_use * player_recharge() * kAiRechargeScale);   // twice the player's kit
     if (s->cooldown > 0.0f) s->cooldown -= dt_use;
@@ -1103,7 +1216,16 @@ static bool detour_cardynamics(void* this_ptr, void* rdx, void* r8, uint32_t r9,
                     for (int i = 0; i < 3; ++i) g_player_heading[i] = dir[i] / len;
             }
 
-            if (mine && grounded && g_enabled.load() && g_nitro_active.load() && player_has_nitro()) {
+            if (mine && g_native_ok.load() && !native_on()) native_nos(this_ptr, false);   // Original boost: the game's stays off
+            if (mine && native_on()) {
+                float ramp = 0.0f;
+                const bool want = g_enabled.load() && g_native_request.load() && player_has_nitro();
+                if (native_nos(this_ptr, want, &ramp)) {
+                    g_native_fire_tick.store(now);
+                    g_boosted_frames.fetch_add(1, std::memory_order_relaxed);
+                }
+                g_native_ramp.store(ramp);
+            } else if (mine && grounded && g_enabled.load() && g_nitro_active.load() && player_has_nitro()) {
                 float boost = g_current_boost.load();
                 if (boost > 1.0f && push_forward(fwd, vel, boost, dt))
                     g_boosted_frames.fetch_add(1, std::memory_order_relaxed);
@@ -1889,6 +2011,21 @@ static void detour_speedo_tick(void* speedo, float rpm) {
             tip_x = lead * kSegPitch + kSegWidth * seg_fill[lead] - kBarWidth;
         }
 
+        const bool ff_theme = g_hud_theme.load() != 0;
+
+        // The bar's glow while boosting (F&F's NitrousBoost, the shader's TipGlowFade) fades in and out as F&F's does,
+        // instead of popping: measured in F&F at 60 fps, about 0.4 s to full and 0.45 s back to none, linear.
+        static float s_boost_glow = 0.0f;
+        static ULONGLONG s_glow_at = 0;
+        {
+            const ULONGLONG now = GetTickCount64();
+            float dt = s_glow_at ? static_cast<float>(now - s_glow_at) / 1000.0f : 0.0f;
+            if (dt > 0.1f) dt = 0.1f;   // a hitch (a pause, a load) moves it by no more than a frame's worth
+            s_glow_at = now;
+            const float target = active ? 1.0f : 0.0f;
+            const float step   = dt / (active ? 0.40f : 0.45f);
+            s_boost_glow = s_boost_glow < target ? fminf(target, s_boost_glow + step) : fmaxf(target, s_boost_glow - step);
+        }
         float vignette_alpha = 0.0f, sl_tier[6] = {0, 0, 0, 0, 0, 0}, sl_level = 0.0f;
         compute_fx_levels(active, &vignette_alpha, sl_tier, &sl_level);
 
@@ -1916,11 +2053,11 @@ static void detour_speedo_tick(void* speedo, float rpm) {
                             float x;
                             float y;
                         } targets[8] = {
-                            {17, s1, tip_x},                 // Segment 1 (Bottom); Y = digital glow offset
+                            {17, total_ratio, ff_theme ? 1.0f : 0.0f},   // the tank, 0..1 (F&F's NitrousFillAmount); Y = the F&F theme shown
                             {18, s2, vignette_alpha},        // Segment 2; Y = opacity of the blue nitro vignette
                             {19, s3, sl_tier[0]},            // Segment 3; Y = speed line tier 0's opacity (vignette layer B shares item 18)
                             {20, s4, frame_shown ? 1.0f : 0.0f},     // Segment 4 (Top); Y = opacity of the NOS frame (1 = shown)
-                            {16, glow_scale, leading_angle}, // Active Glowing Tip Cap (X=Ratio, Y=Angle)
+                            {16, s_boost_glow, ff_theme ? 0.0f : 1.0f},   // boosting (F&F's NitrousBoost, faded); Y = the Original theme shown
                             {15, NAN, sl_tier[1]},           // X: the KITT mod's (its mode), left alone; Y = speed line tier 1 (rev numbers 13 to 15 aren't in the XAML)
                             {14, sl_tier[2], sl_tier[3]},    // tiers 2 and 3
                             {13, sl_tier[4], sl_tier[5]}     // tiers 4 and 5
@@ -1997,10 +2134,9 @@ static void set_nitro_button(int idx) {
 
 static void set_hud_theme(int idx) {
     g_hud_theme.store(idx >= 1 ? 1 : 0);
-    save_config();
-    apply_hud_theme();   // the files are written now; the game picks them up when it restarts
+    save_config();   // the speedometer shows it at its next tick
     char buf[128];
-    snprintf(buf, sizeof(buf), "HudTheme set to %s (saved, applies after a restart)", g_hud_theme.load() ? "Fast & Furious" : "Original");
+    snprintf(buf, sizeof(buf), "HudTheme set to %s (saved)", g_hud_theme.load() ? "Fast & Furious" : "Original");
     if (g_api && g_mod) g_api->log(g_mod, buf);
 }
 
@@ -2011,6 +2147,13 @@ static void on_setting_changed(void* user, const char* key, int value) {
     }
     if (strcmp(key, "HudTheme") == 0) {
         set_hud_theme(value);
+        return;
+    }
+    if (strcmp(key, "BoostMode") == 0) {
+        g_boost_mode.store(value >= 1 ? 1 : 0);
+        save_config();
+        if (g_api && g_mod)
+            g_api->log(g_mod, value ? "NOS Boost: Fast & Furious (the game's own engine torque)" : "NOS Boost: Original (the 2.0.3 push)");
         return;
     }
     if (strcmp(key, "DrivatarNitro") == 0) {
@@ -2088,6 +2231,9 @@ static void on_slider_changed(void* user, const char* key, float value) {
         set_nitro_button((int)(value + 0.5f) - 1);
     } else if (strcmp(key, "HudTheme") == 0) {
         set_hud_theme((int)(value + 0.5f) - 1);
+    } else if (strcmp(key, "BoostMode") == 0) {
+        g_boost_mode.store(value >= 1.5f ? 1 : 0);
+        save_config();
     } else if (strcmp(key, "TorqueScale") == 0) {
         g_torque_scale.store(value);
         save_config();
@@ -2216,30 +2362,50 @@ static constexpr uint32_t kBoostRate = 48000;   // the rate of the built-in soun
 
 // The start burst over the sustains, `seconds` long: 48 kHz stereo, interleaved, in 16-bit units (it can go past
 // what 16 bits hold). Empty if the built-in sounds aren't as expected.
+// The boost sound as Fast & Furious plays it (measured from F&F's own audio): its start sample at its own pitch, over
+// a loop of its sustain sample (V4) whose pitch climbs as the burst goes on, about 1.1 semitones a second from the
+// start, levelling off 7.5 semitones up (after about 7 s). Playing the sustain at its own pitch, as before, made
+// the boost sound lower than F&F's.
+static const float kSustainRise = 1.1f;     // semitones per second
+static const float kSustainDelay = 0.35f;   // seconds before it starts to climb
+static const float kSustainTop = 7.5f;      // semitones
 static std::vector<float> mix_boost_pcm(float seconds) {
     constexpr uint32_t rate = kBoostRate;
-    constexpr size_t fade = rate / 50;   // 20 ms crossfade between sustains
+    constexpr size_t fade = rate / 50;   // 20 ms crossfade where the loop starts over
     const Pcm16 start = embedded_pcm16("nos_start");
-    const Pcm16 sustains[2] = {embedded_pcm16("nos_sustain_1"), embedded_pcm16("nos_sustain_2")};
-    for (const Pcm16& p : {start, sustains[0], sustains[1]})
+    const Pcm16 sus = embedded_pcm16("nos_sustain_2");
+    for (const Pcm16& p : {start, sus})
         if (!p.samples || p.rate != rate || p.frames <= 2 * fade) return {};
 
+    // The sustain looped at its own pitch, long enough for the climb (at most 2^(7.5/12) = 1.54 times as fast)
     const size_t frames = static_cast<size_t>(seconds * rate);
-    std::vector<float> mix(frames * 2, 0.0f);
-    for (size_t pos = 0, n = 0; pos < frames; pos += sustains[n++ % 2].frames - fade) {
-        const Pcm16& s = sustains[n % 2];
-        for (size_t j = 0; j < s.frames && pos + j < frames; ++j) {
+    const size_t loop_frames = static_cast<size_t>(frames * 1.6) + rate;
+    std::vector<float> loop(loop_frames * 2, 0.0f);
+    for (size_t pos = 0, n = 0; pos < loop_frames; pos += sus.frames - fade, ++n) {
+        for (size_t j = 0; j < sus.frames && pos + j < loop_frames; ++j) {
             float keep = 0.0f, add = 1.0f;
-            if (n > 0 && j < fade) {   // equal-power crossfade from the sustain before
+            if (n > 0 && j < fade) {   // equal-power crossfade from the loop before
                 const float a = (j + 0.5f) / fade * 1.5707963f;
                 keep = cosf(a);
                 add = sinf(a);
             }
             for (int c = 0; c < 2; ++c) {
-                float& out = mix[(pos + j) * 2 + c];
-                out = out * keep + s.samples[j * s.channels + (s.channels == 2 ? c : 0)] * add;
+                float& out = loop[(pos + j) * 2 + c];
+                out = out * keep + sus.samples[j * sus.channels + (sus.channels == 2 ? c : 0)] * add;
             }
         }
+    }
+    // Read through it at the climbing pitch
+    std::vector<float> mix(frames * 2, 0.0f);
+    double phase = 0.0;
+    for (size_t i = 0; i < frames; ++i) {
+        const float t = static_cast<float>(i) / rate;
+        const float semis = (std::min)(kSustainTop, (std::max)(0.0f, (t - kSustainDelay) * kSustainRise));
+        const size_t k = static_cast<size_t>(phase);
+        if (k + 1 >= loop_frames) break;
+        const float f = static_cast<float>(phase - k);
+        for (int c = 0; c < 2; ++c) mix[i * 2 + c] = loop[k * 2 + c] * (1.0f - f) + loop[(k + 1) * 2 + c] * f;
+        phase += exp2f(semis / 12.0f);
     }
     for (size_t j = 0; j < start.frames && j < frames; ++j)
         for (int c = 0; c < 2; ++c) mix[j * 2 + c] += start.samples[j * start.channels + (start.channels == 2 ? c : 0)];
@@ -2856,6 +3022,7 @@ static void nitro_worker_thread() {
         return;
     }
 
+
     char log_buf[640];
     snprintf(log_buf, sizeof(log_buf), "Game mapped at base %p. Installing physics boost hook...", base);
     g_api->log(g_mod, log_buf);
@@ -2864,14 +3031,59 @@ static void nitro_worker_thread() {
     // Hook CCarDynamics::UpdateDynamics (RVA 0x12C1EA0)
     void* target_func = (void*)((uintptr_t)base + 0x12C1EA0);
     FH2Hook* hook = g_api->hook_function(g_mod, "CCarDynamics::UpdateDynamics", target_func, (void*)detour_cardynamics, (void**)&g_orig_cardynamics);
+    bool phys_hooked = false;
     if (hook) {
         if (g_api->enable_hooks(g_mod, hook)) {
+            phys_hooked = true;
             g_api->log(g_mod, "CCarDynamics::UpdateDynamics successfully hooked for physical nitro acceleration!");
         } else {
             g_api->log(g_mod, "Failed to enable CCarDynamics hook.");
         }
     } else {
         g_api->log(g_mod, "Failed to create CCarDynamics hook.");
+    }
+
+    // The game's own nitrous (see native_nos): its step and the torque multiplier have to be as found, and its
+    // throttle check is moved to the pedal as in F&F. Otherwise nitro pushes the car as before.
+    {
+        static const uint8_t kStep[] = {   // game+0x12EB284: request, throttle, engine speed range, tank; fire, count
+            0x44, 0x39, 0xB3, 0xF8, 0x04, 0x00, 0x00, 0x74, 0x5D, 0xC5, 0x78, 0x2F, 0x8B, 0x30, 0x15, 0x00, 0x00, 0x77, 0x53, 0xC5,
+            0xFA, 0x10, 0x83, 0xE8, 0x04, 0x00, 0x00, 0xC5, 0xF8, 0x2F, 0x83, 0xB0, 0x0D, 0x00, 0x00, 0x72, 0x41, 0xC5, 0xF8, 0x2F,
+            0x83, 0xB4, 0x0D, 0x00, 0x00, 0x77, 0x37, 0xC5, 0xFA, 0x10, 0x83, 0x00, 0x05, 0x00, 0x00, 0xC5, 0xF8, 0x2F, 0x83, 0xC0,
+            0x0D, 0x00, 0x00, 0x77, 0x25, 0xC5, 0xCA, 0x58, 0x8B, 0x04, 0x05, 0x00, 0x00, 0xC5, 0xFA, 0x58, 0xC6, 0x44, 0x89, 0xBB,
+            0xFC, 0x04, 0x00, 0x00, 0xC5, 0xFA, 0x11, 0x8B, 0x04, 0x05, 0x00, 0x00, 0xC5, 0xFA, 0x11, 0x83, 0x00, 0x05, 0x00, 0x00,
+            0xEB, 0x0E, 0x44, 0x89, 0xB3, 0xFC, 0x04, 0x00, 0x00, 0x44, 0x89, 0xB3, 0x04, 0x05, 0x00, 0x00};
+        static const uint8_t kTorque[] = {   // game+0x12B4332: firing ? 1 + (TorqueScale - 1) * min(1, elapsed / buildup)
+            0x83, 0xBB, 0xFC, 0x04, 0x00, 0x00, 0x00, 0xC5, 0xF8, 0x29, 0x74, 0x24, 0x70, 0xC5, 0xFA, 0x10, 0x35, 0x45, 0xF2, 0x0A,
+            0x01, 0xC5, 0xF8, 0x29, 0x7C, 0x24, 0x60, 0xC5, 0x78, 0x29, 0x44, 0x24, 0x50, 0xC5, 0x78, 0x29, 0x54, 0x24, 0x30, 0xC5,
+            0x78, 0x28, 0xD6, 0xC5, 0x78, 0x28, 0xC6, 0xC5, 0xF8, 0x28, 0xFE, 0x74, 0x33, 0xC5, 0xFA, 0x10, 0x83, 0x04, 0x05, 0x00,
+            0x00, 0xC5, 0xFA, 0x5E, 0x93, 0xBC, 0x0D, 0x00, 0x00, 0xC5, 0xCA, 0x5C, 0xCA, 0xC4, 0xC1, 0x78, 0x2F, 0xC9, 0x73, 0x04,
+            0xC5, 0xF8, 0x28, 0xD6, 0xC5, 0xFA, 0x10, 0x83, 0xB8, 0x0D, 0x00, 0x00, 0xC5, 0xFA, 0x5C, 0xCE, 0xC5, 0xF2, 0x59, 0xD2,
+            0xC5, 0x6A, 0x58, 0xD6};
+        static const uint8_t kThrottleOld[] = {0xC5, 0x78, 0x2F, 0x8B, 0x30, 0x15, 0x00, 0x00};   // vcomiss xmm9, [rbx+0x1530]
+        static const uint8_t kThrottleNew[] = {0xC5, 0x78, 0x2F, 0x8B, 0x98, 0x11, 0x00, 0x00};   // vcomiss xmm9, [rbx+0x1198]
+        const uint8_t* g = (const uint8_t*)base;
+        const bool step_ok = memcmp(g + 0x12EB284, kStep, sizeof kStep) == 0 ||
+                             (memcmp(g + 0x12EB284, kStep, 9) == 0 && memcmp(g + kNosUpdateThrottle, kThrottleNew, 8) == 0 &&
+                              memcmp(g + 0x12EB295, kStep + 0x11, sizeof kStep - 0x11) == 0);
+        if (step_ok && memcmp(g + 0x12B4332, kTorque, sizeof kTorque) == 0 && phys_hooked) {
+            FH2Hook* pedal = g_api->patch_bytes(g_mod, "nitrous: throttle from the pedal, as in F&F", (void*)(g + kNosUpdateThrottle),
+                                                kThrottleOld, kThrottleNew, sizeof kThrottleNew);
+            if (pedal && g_api->enable_hooks(g_mod, pedal))
+                g_api->log(g_mod, "Nitrous: the game's own (F&F's torque, buildup and full-throttle rule), the throttle read from the pedal.");
+            else
+                g_api->log(g_mod, "Nitrous: the game's own; its throttle check couldn't be moved to the pedal, so traction control "
+                                  "and gear changes start the buildup again.");
+            g_native_ok.store(true);
+        } else {
+            g_api->log(g_mod, "Nitrous: the game's nitrous step isn't as expected; nitro pushes the car instead.");
+        }
+    }
+
+    if (g_ff_blur) {
+        FH2Hook* pc = g_api->hook_function(g_mod, "post-process constants (F&F's nitrous blur)", (void*)((uintptr_t)base + 0x1153880),
+                                           (void*)detour_post_const, (void**)&g_orig_post_const);
+        if (!pc || !g_api->enable_hooks(g_mod, pc)) g_api->log(g_mod, "Motion blur: couldn't hook the post-process constants.");
     }
 
     void* bf_entry = (void*)((uintptr_t)base + 0x13B0D70);
@@ -2985,6 +3197,13 @@ static void nitro_worker_thread() {
         float dt = std::chrono::duration<float>(now - last_time).count();
         last_time = now;
         if (dt > 0.1f) dt = 0.1f; // Clamp delta time spike
+        // What the player's car is asked for this tick (the game's nitrous): stored once, as the tick ends, so the
+        // physics never sees it drop for a moment
+        static float burn_time = 0.0f, burn_from_kmh = 0.0f;   // the current burn, for the log
+        struct Request {
+            bool on = false;
+            ~Request() { g_native_request.store(on); }
+        } request;
         {   // the game picks its language a few seconds in, and the player can change it: follow it
             static uint64_t lang_checked = 0;
             const uint64_t t = GetTickCount64();
@@ -3133,7 +3352,47 @@ static void nitro_worker_thread() {
             }
         }
 
-        if (button_pressed && !g_depleted_lockout.load() && fuel > 0.0f) {
+        if (native_on()) {
+            // The game's nitrous: asked for while the button is held, burning while the game fires it (full
+            // throttle); the tank goes down only then, and refills only while it isn't asked for
+            request.on = button_pressed && !g_depleted_lockout.load() && fuel > 0.0f;
+            const bool firing = request.on && now_ms - g_native_fire_tick.load() < 100;
+            if (firing) {
+                if (!g_nitro_active.load()) {
+                    g_nitro_active.store(true);
+                    start_nitro_audio();
+                    burn_time = 0.0f;
+                    burn_from_kmh = g_player_speed.load() * 3.6f;
+                }
+                burn_time += dt;
+                fuel = (std::max)(0.0f, fuel - dt);
+                g_current_fuel.store(fuel);
+                const float ramp = g_native_ramp.load();
+                g_current_boost.store(1.0f + (target_scale - 1.0f) * ramp);
+                set_rumble(static_cast<WORD>(28000 * ramp), static_cast<WORD>(42000 * ramp));
+                if (fuel <= 0.0f) {
+                    g_depleted_lockout.store(true);
+                    request.on = false;
+                    g_api->log(g_mod, "Nitro tank depleted.");
+                }
+            }
+            if (!firing || !request.on) {
+                if (g_nitro_active.load()) {
+                    snprintf(log_buf, sizeof(log_buf), "Nitrous burned %.1f s: %.0f -> %.0f km/h.", burn_time, burn_from_kmh,
+                             g_player_speed.load() * 3.6f);
+                    g_api->log(g_mod, log_buf);
+                    g_nitro_active.store(false);
+                    g_current_boost.store(1.0f);
+                    set_rumble(0, 0);
+                    stop_nitro_audio();
+                }
+                float rate = player_recharge();
+                if (!request.on && fuel < max_duration && rate > 0.0f) {
+                    fuel = (std::min)(max_duration, fuel + dt * rate);
+                    g_current_fuel.store(fuel);
+                }
+            }
+        } else if (button_pressed && !g_depleted_lockout.load() && fuel > 0.0f) {
             // Activating / Active
             if (!g_nitro_active.load()) {
                 g_nitro_active.store(true);
@@ -3411,6 +3670,11 @@ static const NitroSystemControl k_control = {
     nitro_percent,
 };
 
+// Started before the other mods: the HUD shader has to be in the moment the game's code is there (see
+// install_hud_shader), and other mods' starts can take seconds. (fh2mod.h's FH2MOD_START_FIRST, platform 2.10; older
+// platforms ignore it.)
+FH2MOD_EXPORT const int fh2mod_early = 1;
+
 FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     g_api = api;
 
@@ -3620,14 +3884,28 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
             s_hud.size          = sizeof(s_hud);
             s_hud.key           = "HudTheme";
             s_hud.label         = FH2_TR(g_api, g_mod, "row.HudTheme.label", "HUD Theme");
-            s_hud.description   = FH2_TR(g_api, g_mod, "row.HudTheme.description", "Original: the game's HUD with a yellow NOS bar. Fast & Furious: cyan NOS bar, gears and assist icons.");
+            s_hud.description   = FH2_TR(g_api, g_mod, "row.HudTheme.description", "Original: the game's HUD with a yellow NOS bar. Fast & Furious: cyan NOS bar, gears and assist icons, pink redline. Applies right away.");
             s_hud.kind          = FH2_SETTING_CHOICE;
             s_hud.choices       = theme_choices;
             s_hud.choice_count  = 2;
             s_hud.value         = g_hud_theme.load() ? 1 : 0;
-            s_hud.needs_restart = 1;
             s_hud.on_change     = on_setting_changed;
             api->add_setting(g_mod, &s_hud);
+
+            static const char* boost_choices[] = {FH2_TR(g_api, g_mod, "row.BoostMode.choice.0", "Original"), "Fast & Furious"};
+            FH2Setting s_boost{};
+            s_boost.size         = sizeof(s_boost);
+            s_boost.key          = "BoostMode";
+            s_boost.label        = FH2_TR(g_api, g_mod, "row.BoostMode.label", "NOS Boost");
+            s_boost.description  = FH2_TR(g_api, g_mod, "row.BoostMode.description",
+                                          "Fast & Furious: the game's own nitrous, engine torque times NOS Boost Multiplier, at full "
+                                          "throttle only. Original: the 2.0.3 push, at any throttle. Applies right away.");
+            s_boost.kind         = FH2_SETTING_CHOICE;
+            s_boost.choices      = boost_choices;
+            s_boost.choice_count = 2;
+            s_boost.value        = g_boost_mode.load() ? 1 : 0;
+            s_boost.on_change    = on_setting_changed;
+            api->add_setting(g_mod, &s_boost);
         } else if (api->api_version >= 5) {
             FH2Setting s_button{};
             s_button.size          = sizeof(s_button);
@@ -3659,9 +3937,24 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
             s_hud.slider_value  = g_hud_theme.load() ? 2.0f : 1.0f;
             s_hud.display_scale = 1.0f;
             s_hud.decimals      = 0;
-            s_hud.needs_restart = 1;
             s_hud.on_slide      = on_slider_changed;
             api->add_setting(g_mod, &s_hud);
+
+            FH2Setting s_boost{};
+            s_boost.size          = sizeof(s_boost);
+            s_boost.key           = "BoostMode";
+            s_boost.label         = FH2_TR(g_api, g_mod, "row.BoostMode.label", "NOS Boost");
+            s_boost.description   = FH2_TR(g_api, g_mod, "row.BoostMode.slider_description",
+                                           "1 Original (the 2.0.3 push), 2 Fast & Furious (the game's own nitrous, full throttle only).");
+            s_boost.kind          = FH2_SETTING_SLIDER;
+            s_boost.min           = 1.0f;
+            s_boost.max           = 2.0f;
+            s_boost.step          = 1.0f;
+            s_boost.slider_value  = g_boost_mode.load() ? 2.0f : 1.0f;
+            s_boost.display_scale = 1.0f;
+            s_boost.decimals      = 0;
+            s_boost.on_slide      = on_slider_changed;
+            api->add_setting(g_mod, &s_boost);
         }
 
         if (api->api_version >= 5) {
@@ -3800,6 +4093,17 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     }
 
     // Launch background worker thread
+    // The HUD shaders go in on a thread of their own (install_hud_shader).
+    std::thread([] {
+        // The table is in the game's data, there as soon as the game is mapped; the game makes its UI shaders from it
+        // early, at a time that varies (it was seen both before and after its code was ready), so this doesn't wait
+        // for the code: it watches for the game, then for the table to be there.
+        void* base = g_api->wait_for_game(0xFFFFFFFF);
+        if (!base) return;
+        const volatile uint64_t* e = reinterpret_cast<const volatile uint64_t*>((uintptr_t)base + 0x2E81600);
+        for (int i = 0; i < 60000 && !(e[0] == (uint64_t)base + 0x215AE30 && e[1] == 5012); ++i) Sleep(1);
+        install_hud_shader(base);
+    }).detach();
     std::thread(nitro_worker_thread).detach();
     std::thread(find_drone_mode).detach();   // ANNA Drone Mode, if installed: no NOS while the drone flies
     std::thread(debug_overlay_thread).detach();
