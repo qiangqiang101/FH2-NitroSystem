@@ -2012,6 +2012,20 @@ static void detour_speedo_tick(void* speedo, float rpm) {
         }
 
         const bool ff_theme = g_hud_theme.load() != 0;
+
+        // The bar's glow while boosting (F&F's NitrousBoost, the shader's TipGlowFade) fades in and out as F&F's does,
+        // instead of popping: measured in F&F at 60 fps, about 0.4 s to full and 0.45 s back to none, linear.
+        static float s_boost_glow = 0.0f;
+        static ULONGLONG s_glow_at = 0;
+        {
+            const ULONGLONG now = GetTickCount64();
+            float dt = s_glow_at ? static_cast<float>(now - s_glow_at) / 1000.0f : 0.0f;
+            if (dt > 0.1f) dt = 0.1f;   // a hitch (a pause, a load) moves it by no more than a frame's worth
+            s_glow_at = now;
+            const float target = active ? 1.0f : 0.0f;
+            const float step   = dt / (active ? 0.40f : 0.45f);
+            s_boost_glow = s_boost_glow < target ? fminf(target, s_boost_glow + step) : fmaxf(target, s_boost_glow - step);
+        }
         float vignette_alpha = 0.0f, sl_tier[6] = {0, 0, 0, 0, 0, 0}, sl_level = 0.0f;
         compute_fx_levels(active, &vignette_alpha, sl_tier, &sl_level);
 
@@ -2043,7 +2057,7 @@ static void detour_speedo_tick(void* speedo, float rpm) {
                             {18, s2, vignette_alpha},        // Segment 2; Y = opacity of the blue nitro vignette
                             {19, s3, sl_tier[0]},            // Segment 3; Y = speed line tier 0's opacity (vignette layer B shares item 18)
                             {20, s4, frame_shown ? 1.0f : 0.0f},     // Segment 4 (Top); Y = opacity of the NOS frame (1 = shown)
-                            {16, active ? 1.0f : 0.0f, ff_theme ? 0.0f : 1.0f},   // boosting (F&F's NitrousBoost); Y = the Original theme shown
+                            {16, s_boost_glow, ff_theme ? 0.0f : 1.0f},   // boosting (F&F's NitrousBoost, faded); Y = the Original theme shown
                             {15, NAN, sl_tier[1]},           // X: the KITT mod's (its mode), left alone; Y = speed line tier 1 (rev numbers 13 to 15 aren't in the XAML)
                             {14, sl_tier[2], sl_tier[3]},    // tiers 2 and 3
                             {13, sl_tier[4], sl_tier[5]}     // tiers 4 and 5
